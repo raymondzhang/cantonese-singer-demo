@@ -1,73 +1,64 @@
-# React + TypeScript + Vite
+# 🎵 粤语歌姬 - 学粤语唱歌 App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+通过学唱粤语歌来学习粤语的 Web 应用。
 
-Currently, two official plugins are available:
+## ✨ 功能特点
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- 🎤 **歌曲学习**：3首经典粤语歌，歌词大字显示 + 粤拼标注
+- 🔊 **语音指导**：
+  - "跟我说" - 正常语调朗读
+  - "跟我唱" - 唱歌语调朗读
+- 🎙️ **发音评分**：AI 语音评测，实时反馈
+- 💬 **场景学习**：每首歌对应一个口语场景（表白/告别/奋斗）
+- 📱 **响应式设计**：支持桌面和移动端
 
-## React Compiler
+## 🎵 歌曲列表
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. **喜欢你** - Beyond（表白场景）
+2. **富士山下** - 陈奕迅（告别场景）
+3. **海阔天空** - Beyond（奋斗场景）
 
-## Expanding the ESLint configuration
+## 🚀 在线访问
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+**GitHub Pages**: https://hazardblue.github.io/cantonese-singer-demo/
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## 🛠️ 本地开发
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+```bash
+# 安装依赖
+npm install
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# 启动开发服务器
+npm run dev
+
+# 构建生产版本
+npm run build
+
+# 预览生产版本
+npm run preview
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 📱 技术栈
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- React 18
+- TypeScript
+- Tailwind CSS
+- Vite
+- Web Speech API
+- Web Audio API
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## 📝 粤拼标注
+
+使用 [粤语拼音方案 (Jyutping)](https://www.jyutping.org/) 进行发音标注。
+
+## 🔮 未来规划
+
+- [ ] 更多经典粤语歌曲
+- [ ] 逐字发音功能
+- [ ] 歌词接龙游戏
+- [ ] 学习进度保存
+- [ ] 发音 PK 排行榜
+
+---
+
+Made with ❤️ for Cantonese learners
