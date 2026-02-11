@@ -325,8 +325,8 @@ function analyzeAudioFeatures(blob: Blob, _duration: number): Promise<{ volume: 
   });
 }
 
-// 导入语音识别服务
-import { calculateTextSimilarity, generateFeedback } from './services/speechRecognition';
+// 导入语音识别服务（预留，用于后续接入）
+// import { calculateTextSimilarity, generateFeedback } from './services/speechRecognition';
 
 function App() {
   const [currentSong, setCurrentSong] = useState<Song | null>(null);

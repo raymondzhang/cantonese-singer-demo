@@ -1,6 +1,43 @@
 // 语音识别服务 - 使用 Azure Speech-to-Text API
 // 由于主流语音评测 API 不支持粤语，使用语音识别+文本匹配作为替代方案
 
+// TypeScript 类型声明
+interface SpeechRecognition extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  start(): void;
+  stop(): void;
+}
+
+interface SpeechRecognitionEvent {
+  resultIndex: number;
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionResultList {
+  length: number;
+  [index: number]: SpeechRecognitionResult;
+}
+
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  [index: number]: { transcript: string };
+}
+
+interface SpeechRecognitionErrorEvent {
+  error: string;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition: new () => SpeechRecognition;
+    webkitSpeechRecognition: new () => SpeechRecognition;
+  }
+}
+
 export interface RecognitionResult {
   text: string;
   confidence: number;
@@ -29,27 +66,21 @@ export class BrowserSpeechRecognizer {
     return this.isSupported;
   }
 
-  // 识别语音
-  recognize(audioBlob: Blob, language: string = 'zh-HK'): Promise<RecognitionResult> {
+  // 识别语音（预留接口，实际需要后端支持）
+  recognize(_audioBlob: Blob, _language: string = 'zh-HK'): Promise<RecognitionResult> {
     return new Promise((resolve, reject) => {
       if (!this.isSupported) {
         reject(new Error('浏览器不支持语音识别'));
         return;
       }
-
-      // Web Speech API 主要用于实时识别，对音频文件支持有限
-      // 这里我们使用模拟识别结果，实际项目中应该调用后端 API
       
-      // 模拟识别延迟
-      setTimeout(() => {
-        // 由于 Web Speech API 不直接支持音频文件识别，
-        // 这里返回一个模拟结果，实际应该调用 Azure/其他后端 API
-        resolve({
-          text: '',
-          confidence: 0,
-          duration: 0
-        });
-      }, 1000);
+      // 由于 Web Speech API 不直接支持音频文件识别，
+      // 这里返回一个模拟结果，实际应该调用 Azure/其他后端 API
+      resolve({
+        text: '',
+        confidence: 0,
+        duration: 0
+      });
     });
   }
 
@@ -148,7 +179,7 @@ function levenshteinDistance(s1: string, s2: string): number {
 }
 
 // 生成反馈建议
-export function generateFeedback(accuracy: number, fluency: number, completeness: number): string {
+export function generateFeedback(accuracy: number, fluency: number, _completeness: number): string {
   if (accuracy >= 90 && fluency >= 80) {
     return '发音非常标准！声调和语速都很到位。';
   } else if (accuracy >= 80) {
@@ -164,10 +195,12 @@ export function generateFeedback(accuracy: number, fluency: number, completeness
   }
 }
 
-// 全局类型声明
-declare global {
-  interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
-  }
+// 评分结果接口
+export interface ScoreResult {
+  accuracy: number;
+  fluency: number;
+  completeness: number;
+  totalScore: number;
+  recognizedText: string;
+  feedback: string;
 }
