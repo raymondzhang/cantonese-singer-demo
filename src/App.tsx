@@ -274,8 +274,8 @@ class RecorderManager {
   }
 }
 
-// 音频分析器
-function analyzeRecording(blob: Blob, _duration: number): Promise<{ volume: number; clarity: number }> {
+// 音频分析器 - 分析音频特征
+function analyzeAudioFeatures(blob: Blob, _duration: number): Promise<{ volume: number; clarity: number; stability: number }> {
   return new Promise((resolve) => {
     const audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     const reader = new FileReader();
@@ -289,27 +289,44 @@ function analyzeRecording(blob: Blob, _duration: number): Promise<{ volume: numb
         // 计算音量（RMS）
         let sum = 0;
         let peak = 0;
+        let zeroCrossings = 0;
+        let prevSample = 0;
+        
         for (let i = 0; i < data.length; i++) {
           const sample = Math.abs(data[i]);
           sum += sample * sample;
           peak = Math.max(peak, sample);
+          
+          // 计算过零率（用于评估音频稳定性）
+          if ((prevSample > 0 && data[i] < 0) || (prevSample < 0 && data[i] > 0)) {
+            zeroCrossings++;
+          }
+          prevSample = data[i];
         }
+        
         const rms = Math.sqrt(sum / data.length);
         const volume = Math.min(rms * 5, 1);
         
-        // 计算清晰度
+        // 计算清晰度（峰值与平均值的比率）
         const clarity = peak > 0 ? Math.min(peak / (rms + 0.001), 1) : 0;
         
+        // 计算稳定性（基于过零率的合理性）
+        const expectedCrossings = data.length / audioBuffer.sampleRate * 500; // 假设平均频率500Hz
+        const stability = Math.max(0, 1 - Math.abs(zeroCrossings - expectedCrossings) / expectedCrossings);
+        
         await audioContext.close();
-        resolve({ volume, clarity });
+        resolve({ volume, clarity, stability });
       } catch {
-        resolve({ volume: 0.5, clarity: 0.5 });
+        resolve({ volume: 0.5, clarity: 0.5, stability: 0.5 });
       }
     };
     
     reader.readAsArrayBuffer(blob);
   });
 }
+
+// 导入语音识别服务
+import { calculateTextSimilarity, generateFeedback } from './services/speechRecognition';
 
 function App() {
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
@@ -443,13 +460,24 @@ function App() {
         setRecordingVolume(0);
         
         // 分析录音并评分
-        const { volume, clarity } = await analyzeRecording(blob, duration);
-        
         const targetDuration = currentSong ? currentSong.lyrics[currentLine]?.duration || 2 : 2;
         const durationScore = Math.max(0, 1 - Math.abs(duration - targetDuration) / targetDuration);
-        const finalScore = Math.round((volume * 0.3 + clarity * 0.4 + durationScore * 0.3) * 100);
         
-        setScore(Math.min(Math.max(finalScore, 60), 100));
+        // 分析音频特征
+        const { volume, clarity, stability } = await analyzeAudioFeatures(blob, duration);
+        
+        // 综合评分算法
+        // 音量适中 (20%)、清晰度 (30%)、稳定性 (20%)、时长匹配 (30%)
+        const volumeScore = volume > 0.1 && volume < 0.9 ? 1 : volume * 0.8; // 避免过大或过小
+        const fluencyScore = clarity * 0.6 + stability * 0.4;
+        
+        const finalScore = Math.round(
+          (volumeScore * 0.2 + fluencyScore * 0.5 + durationScore * 0.3) * 100
+        );
+        
+        // 确保分数在合理范围
+        const clampedScore = Math.min(Math.max(finalScore, 50), 100);
+        setScore(clampedScore);
         
         audioPlayerRef.current.beep(1000, 0.1);
         
