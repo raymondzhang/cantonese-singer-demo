@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { songs, type Song } from './data/songs';
-import { Play, Pause, Mic, BookOpen, ChevronLeft, Star, Volume2, MicOff, Volume1, Music } from 'lucide-react';
+import { Play, Pause, Mic, BookOpen, ChevronLeft, Star, Volume2, MicOff, Volume1 } from 'lucide-react';
 import './App.css';
 
 // 语音合成器 - 用于朗读粤语歌词
@@ -47,20 +47,6 @@ class SpeechSynthesizer {
 
   // 朗读文本 - "跟我说"模式
   speak(text: string, rate: number = 0.85): Promise<void> {
-    return this.synthesize(text, { rate, pitch: 1, style: 'speak' });
-  }
-
-  // 唱歌模式 - "跟我唱"模式
-  sing(text: string): Promise<void> {
-    // 使用更高的音调和更有节奏感的速度来模拟唱歌
-    return this.synthesize(text, { rate: 1.1, pitch: 1.3, style: 'sing' });
-  }
-
-  // 底层合成方法
-  private synthesize(
-    text: string, 
-    options: { rate: number; pitch: number; style: 'speak' | 'sing' }
-  ): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!window.speechSynthesis) {
         reject(new Error('浏览器不支持语音合成'));
@@ -71,8 +57,8 @@ class SpeechSynthesizer {
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = options.rate;
-      utterance.pitch = options.pitch;
+      utterance.rate = rate;
+      utterance.pitch = 1;
       utterance.volume = 1;
       
       if (this.cantoneseVoice) {
@@ -95,6 +81,19 @@ class SpeechSynthesizer {
 
       window.speechSynthesis.speak(utterance);
     });
+  }
+
+  // 获取当前语音信息
+  getVoiceInfo(): { name: string; lang: string; isCantonese: boolean } {
+    if (this.cantoneseVoice) {
+      const isCantonese = this.cantoneseVoice.lang.startsWith('zh-HK');
+      return {
+        name: this.cantoneseVoice.name,
+        lang: this.cantoneseVoice.lang,
+        isCantonese
+      };
+    }
+    return { name: '默认语音', lang: 'zh-HK', isCantonese: false };
   }
 
   stop(): void {
@@ -344,7 +343,7 @@ function App() {
   const speechSynthesizerRef = useRef(new SpeechSynthesizer());
   const recorderRef = useRef(new RecorderManager());
   const playTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [activeLine, setActiveLine] = useState<{ index: number; mode: 'speak' | 'sing' } | null>(null);
+  const [speakingLine, setSpeakingLine] = useState<number | null>(null);
 
   // 检查麦克风权限
   useEffect(() => {
@@ -369,8 +368,8 @@ function App() {
     audioPlayerRef.current.playTick();
   }, [currentSong]);
 
-  // 朗读/唱单句歌词
-  const playLineAudio = async (lineIndex: number, mode: 'speak' | 'sing', e?: React.MouseEvent) => {
+  // 朗读单句歌词
+  const speakLine = async (lineIndex: number, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!currentSong) return;
     
@@ -380,17 +379,13 @@ function App() {
     // 停止其他声音
     speechSynthesizerRef.current.stop();
     
-    setActiveLine({ index: lineIndex, mode });
+    setSpeakingLine(lineIndex);
     try {
-      if (mode === 'sing') {
-        await speechSynthesizerRef.current.sing(line.cantonese);
-      } else {
-        await speechSynthesizerRef.current.speak(line.cantonese, 0.85);
-      }
+      await speechSynthesizerRef.current.speak(line.cantonese, 0.85);
     } catch (err) {
-      console.error(mode === 'sing' ? '唱歌失败:' : '朗读失败:', err);
+      console.error('朗读失败:', err);
     } finally {
-      setActiveLine(null);
+      setSpeakingLine(null);
     }
   };
 
@@ -585,11 +580,11 @@ function App() {
             <div className="mt-4 p-4 bg-white/10 rounded-xl text-sm text-gray-300 max-w-2xl mx-auto">
               <p className="mb-2">📢 <strong>使用说明：</strong></p>
               <ul className="text-left space-y-1 text-gray-400">
-                <li>• 🔊 <strong>跟我说</strong>：用正常语调朗读粤语发音</li>
-                <li>• 🎵 <strong>跟我唱</strong>：用唱歌语调朗读（更高的音调）</li>
+                <li>• 🔊 <strong>点击喇叭</strong>：朗读当前歌词</li>
                 <li>• ▶️ <strong>播放</strong>：播放节拍提示，跟着节奏唱完整首歌</li>
                 <li>• 🎤 <strong>麦克风</strong>：录制你的发音并获得评分</li>
               </ul>
+              <p className="mt-2 text-xs text-yellow-400">⚠️ 提示：语音朗读取决于浏览器支持，部分系统可能使用普通话发音</p>
             </div>
           </header>
 
@@ -730,44 +725,23 @@ function App() {
               onClick={() => handleLineClick(index)}
             >
               <div className="flex items-start gap-3">
-                {/* 按钮组 */}
-                <div className="flex flex-col gap-2 flex-shrink-0">
-                  {/* 跟我说按钮 */}
-                  <button
-                    onClick={(e) => playLineAudio(index, 'speak', e)}
-                    disabled={activeLine?.index === index}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 ${
-                      activeLine?.index === index && activeLine?.mode === 'speak'
-                        ? 'bg-green-500 animate-pulse' 
-                        : 'bg-white/20 hover:bg-white/30'
-                    }`}
-                    title="跟我说"
-                  >
-                    {activeLine?.index === index && activeLine?.mode === 'speak' ? (
-                      <Volume2 className="w-5 h-5 text-white" />
-                    ) : (
-                      <Volume1 className="w-5 h-5 text-white" />
-                    )}
-                  </button>
-                  
-                  {/* 跟我唱按钮 */}
-                  <button
-                    onClick={(e) => playLineAudio(index, 'sing', e)}
-                    disabled={activeLine?.index === index}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 ${
-                      activeLine?.index === index && activeLine?.mode === 'sing'
-                        ? 'bg-pink-500 animate-pulse' 
-                        : 'bg-pink-500/30 hover:bg-pink-500/50'
-                    }`}
-                    title="跟我唱"
-                  >
-                    {activeLine?.index === index && activeLine?.mode === 'sing' ? (
-                      <Music className="w-5 h-5 text-white animate-bounce" />
-                    ) : (
-                      <Music className="w-5 h-5 text-white" />
-                    )}
-                  </button>
-                </div>
+                {/* 朗读按钮 */}
+                <button
+                  onClick={(e) => speakLine(index, e)}
+                  disabled={speakingLine === index}
+                  className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 ${
+                    speakingLine === index
+                      ? 'bg-green-500 animate-pulse' 
+                      : 'bg-white/20 hover:bg-white/30'
+                  }`}
+                  title="朗读这句"
+                >
+                  {speakingLine === index ? (
+                    <Volume2 className="w-5 h-5 text-white" />
+                  ) : (
+                    <Volume1 className="w-5 h-5 text-white" />
+                  )}
+                </button>
                 
                 {/* 歌词内容 */}
                 <div className="flex-1 text-center pt-2">
@@ -783,7 +757,7 @@ function App() {
                 </div>
                 
                 {/* 占位，保持对称 */}
-                <div className="flex-shrink-0 w-16" />
+                <div className="flex-shrink-0 w-10" />
               </div>
             </div>
           ))}
